@@ -66,9 +66,9 @@ class MenuHelper
                         'bloqueado' => $sinPracticantes,
                     ],
                     [
-                        'name' => 'Mi convenio',
+                        'name' => 'Documentos',
                         'icon' => 'pages',
-                        'path' => '/empresa/convenio',
+                        'path' => '/empresa/documentos',
                     ],
                     [
                         'name' => 'Programas',
@@ -77,9 +77,9 @@ class MenuHelper
                         'bloqueado' => $sinConvenio,
                     ],
                     [
-                        'name' => 'Documentos',
+                        'name' => 'Mi convenio',
                         'icon' => 'pages',
-                        'path' => '/empresa/documentos',
+                        'path' => '/empresa/convenio',
                     ],
                 ],
             ],

@@ -475,11 +475,14 @@
 
                 {{-- Vinculación y el Administrador son el propio contacto para estos casos --}}
                 @unless (in_array($rol, [Rol::Vinculacion, Rol::Administrador], true))
-                    <x-dashboard.panel titulo="Tus datos personales" icono="vigente" descripcion="Tratamos tus datos conforme al aviso de privacidad del CUCSH.">
+                    <x-dashboard.panel titulo="Tus datos personales" icono="vigente" descripcion="Tus datos se tratan conforme al Aviso de Privacidad Integral de la Universidad de Guadalajara.">
                         <p class="text-sm leading-relaxed text-gray-600">
                             ¿Quieres corregir datos que no puedes editar aquí o cancelar tu cuenta? Escribe a {{ $contactoDatos }}.
                         </p>
-                        <a href="{{ route('privacidad') }}" class="enlace mt-3 inline-flex text-sm">Leer el aviso de privacidad</a>
+                        <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                            <a href="{{ config('practicas.udg.aviso_integral') }}" target="_blank" rel="noopener noreferrer" class="enlace">Aviso de Privacidad Integral (UdeG)</a>
+                            <a href="{{ config('practicas.udg.derechos_arco') }}" target="_blank" rel="noopener noreferrer" class="enlace">Ejercer tus derechos ARCO</a>
+                        </div>
                     </x-dashboard.panel>
                 @endunless
             </section>

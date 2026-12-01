@@ -62,5 +62,9 @@
             ¿Aún no tienes cuenta?
             <a href="{{ route('register') }}" class="enlace">Crea tu cuenta</a>
         </p>
+        <p class="mt-4 text-center text-xs leading-relaxed text-gray-500">
+            Al usar el sistema aceptas los <a href="{{ route('terminos') }}" class="enlace">Términos de uso</a> y el
+            <a href="{{ config('practicas.udg.aviso_integral') }}" target="_blank" rel="noopener noreferrer" class="enlace">Aviso de Privacidad Integral de la UdeG</a>.
+        </p>
     </x-auth.split>
 @endsection

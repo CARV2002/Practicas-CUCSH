@@ -212,10 +212,61 @@ test('todas las páginas públicas muestran el mismo correo de contacto', functi
     }
 });
 
-test('el registro enlaza el aviso de privacidad y el aviso declara la bitácora', function () {
+test('privacidad de la UdeG: registros, inicio de sesión, pie y términos enlazan al Aviso Integral de la CTAG', function () {
+    $aviso = 'https://transparencia.udg.mx/aviso-confidencialidad-integral';
+    $arco = 'https://transparencia.udg.mx/solicitud-proteccion';
+
+    // La casilla de los registros acepta los Términos de uso y el Aviso Integral de la UdeG
     foreach (['/registro/alumno', '/registro/empresa'] as $url) {
-        $this->get($url)->assertOk()->assertSee(route('privacidad'), false)->assertSee(route('terminos'), false);
+        $this->get($url)->assertOk()->assertSee($aviso, false)->assertSee(route('terminos'), false)
+            ->assertSee('Aviso de Privacidad Integral de la Universidad de Guadalajara');
+    }
+    $this->get(route('login'))->assertOk()->assertSee($aviso, false)->assertSee('Términos de uso');
+
+    // Pie de página y términos: Aviso Integral y derechos ARCO de la CTAG
+    $this->get(route('terminos'))->assertOk()->assertSee($aviso, false)->assertSee($arco, false)
+        ->assertSee('Protección de datos personales')->assertSee('Tu cuenta y tus credenciales')->assertSee('Veracidad de documentos y datos');
+
+    // La ruta anterior ya no tiene página propia: redirige al Aviso Integral
+    $this->get('/aviso-de-privacidad')->assertStatus(301)->assertRedirect($aviso);
+});
+
+test('sin aceptar términos y aviso no hay registro, con un mensaje claro', function () {
+    $this->post('/registro/alumno', ['name' => 'Nombre Apellido'])
+        ->assertSessionHasErrors(['aviso_privacidad' => 'Para registrarte, acepta los Términos de uso y el Aviso de Privacidad Integral de la UdeG.']);
+});
+
+test('los enlaces de las páginas públicas no llevan a páginas inexistentes (404)', function () {
+    $paginas = ['/', '/contacto', '/convenios-vigentes', '/empresas', '/estudiantes', '/signin', '/forgot-password',
+        '/registro/alumno', '/registro/empresa', '/terminos-y-condiciones'];
+    $base = rtrim(config('app.url'), '/');
+    $enlaces = collect();
+
+    foreach ($paginas as $pagina) {
+        $html = $this->get($pagina)->assertOk()->getContent();
+        preg_match_all('/href="([^"#]+)"/', (string) $html, $m);
+        $enlaces = $enlaces->merge($m[1]);
     }
 
-    $this->get(route('privacidad'))->assertOk()->assertSee('Bitácora de actividad')->assertSee('Informes y descargas');
+    // Internos: se visitan y ninguno puede dar 404 (las redirecciones están bien: p. ej. login o el aviso de la UdeG)
+    $internos = $enlaces->map(fn ($u) => html_entity_decode($u))
+        ->filter(fn ($u) => str_starts_with($u, '/') || str_starts_with($u, $base))
+        ->map(fn ($u) => str_starts_with($u, $base) ? (substr($u, strlen($base)) ?: '/') : $u)
+        ->reject(fn ($u) => str_starts_with($u, '//') || str_contains($u, '/build/') || str_contains($u, '/images/') || str_contains($u, '/auth/google'))
+        ->unique()->values();
+    expect($internos)->not->toBeEmpty();
+    foreach ($internos as $url) {
+        // Archivos estáticos (css, imágenes): los sirve el servidor web; basta con que existan en public/
+        $archivo = public_path(ltrim((string) parse_url($url, PHP_URL_PATH), '/'));
+        if (preg_match('/\.(css|js|png|jpe?g|svg|ico|webp|pdf|woff2?)$/i', $url) === 1) {
+            expect(is_file($archivo))->toBeTrue("Archivo inexistente: {$url}");
+
+            continue;
+        }
+        expect($this->get($url)->getStatusCode())->not->toBe(404, "Enlace roto: {$url}");
+    }
+
+    // Privacidad: los enlaces externos de datos personales son los oficiales de la CTAG (UdeG)
+    $externosPrivacidad = $enlaces->filter(fn ($u) => str_contains($u, 'transparencia'))->unique()->values()->all();
+    expect($externosPrivacidad)->each->toBeIn([config('practicas.udg.aviso_integral'), config('practicas.udg.derechos_arco')]);
 });

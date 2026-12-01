@@ -52,12 +52,42 @@
             <div class="mt-4 flex items-start gap-3 rounded-xl bg-orange-50 px-4 py-3 text-sm text-orange-900 ring-1 ring-inset ring-orange-200">
                 <x-dashboard.icono nombre="deshacer" clase="mt-0.5 size-4 shrink-0" />
                 <div class="min-w-0">
-                    <p class="font-semibold">Reenvío: la organización vuelve a solicitar el convenio</p>
+                    <p class="font-semibold">Intento #{{ $antecedente['intento'] }} · Reenvío: la organización vuelve a solicitar el convenio</p>
                     <p class="mt-0.5">Su solicitud anterior (recibida el {{ $antecedente['anterior']->fecha_recepcion->format('d/m/Y') }}) fue rechazada por {{ $antecedente['origen'] }}@if ($antecedente['carrerasNegativas']) · no aprobaron: {{ implode(', ', $antecedente['carrerasNegativas']) }}@endif.</p>
                     @if ($antecedente['motivo'])<p class="mt-0.5">Motivo: «{{ $antecedente['motivo'] }}»</p>@endif
                     <p class="mt-1 text-xs">Revisa que la nueva propuesta atienda ese motivo. <a href="{{ route('admin.convenios.show', $antecedente['anterior']) }}" class="font-semibold underline underline-offset-2">Ver la solicitud anterior</a></p>
                 </div>
             </div>
+
+            {{-- Historial de intentos: las solicitudes rechazadas anteriores ya no se listan aparte en la bandeja --}}
+            @php $intentos = $convenio->intentosAnteriores(); @endphp
+            <details class="group/int mt-3 rounded-xl border border-gray-200 bg-white">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50">
+                    <span class="flex items-center gap-2"><x-dashboard.icono nombre="reloj" clase="size-4 text-gray-500" /> Intentos anteriores ({{ $intentos->count() }})</span>
+                    <svg class="size-4 text-gray-400 transition-transform group-open/int:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <ol class="divide-y divide-gray-100 border-t border-gray-100">
+                    @foreach ($intentos as $i => $previo)
+                        @php $r = $previo->motivoRechazo(); @endphp
+                        <li class="px-4 py-3 text-sm">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="font-semibold text-gray-900">Intento #{{ $intentos->count() - $i }}
+                                    <span class="font-normal text-gray-500">· recibido el {{ $previo->fecha_recepcion->format('d/m/Y') }}@if ($r['fecha']) · rechazado el {{ \Illuminate\Support\Carbon::parse($r['fecha'])->format('d/m/Y') }}@endif</span></p>
+                                <a href="{{ route('admin.convenios.show', $previo) }}" class="enlace text-xs">Ver trámite →</a>
+                            </div>
+                            <p class="mt-0.5 text-xs text-gray-600">Rechazado por: <span class="font-medium text-gray-800">{{ $r['origen'] }}</span></p>
+                            @if ($r['motivo'])<p class="mt-1 text-sm text-gray-700">«{{ $r['motivo'] }}»</p>@endif
+                            @if ($r['negativas'])
+                                <ul class="mt-1 space-y-0.5 text-xs text-gray-600">
+                                    @foreach ($r['negativas'] as $neg)
+                                        <li><span class="font-semibold text-rose-700">{{ $neg['carrera'] }}:</span> {{ $neg['observaciones'] ?: 'sin observaciones' }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </li>
+                    @endforeach
+                </ol>
+            </details>
         @elseif ($antecedente && $antecedente['tipo'] === 'renovacion')
             <div class="mt-4 flex items-start gap-3 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-inset ring-sky-200">
                 <x-dashboard.icono nombre="vigente" clase="mt-0.5 size-4 shrink-0" />
@@ -511,18 +541,19 @@
                                     </div>
                                 </details>
 
+                                {{-- Las tres etiquetas miden lo mismo en escritorio (una o dos líneas): así los campos quedan alineados --}}
                                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                                     <div>
-                                        <label class="etiqueta" for="b-anios">Vigencia pactada (cláusula UNDÉCIMA)</label>
+                                        <label class="etiqueta md:flex md:min-h-12 md:items-end" for="b-anios">Vigencia pactada (cláusula UNDÉCIMA)</label>
                                         <select id="b-anios" name="vigencia_anios" required class="campo h-11">
                                             @foreach (\App\Models\Convenio::DURACIONES as $a)
                                                 <option value="{{ $a }}" @selected((int) old('vigencia_anios', $convenio->duracionAnios()) === $a)>{{ $a }} {{ $a === 1 ? 'año' : 'años' }}</option>
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div><label class="etiqueta" for="b-lugar">Ciudad de firma</label><input id="b-lugar" type="text" name="lugar_firma" required data-solo="letras" value="{{ old('lugar_firma', 'Guadalajara') }}" class="campo h-11"></div>
+                                    <div><label class="etiqueta md:flex md:min-h-12 md:items-end" for="b-lugar">Ciudad de firma</label><input id="b-lugar" type="text" name="lugar_firma" required data-solo="letras" value="{{ old('lugar_firma', 'Guadalajara') }}" class="campo h-11"></div>
                                     <div>
-                                        <label class="etiqueta" for="b-fecha">Fecha de firma <span class="font-normal text-gray-400">(tentativa, opcional)</span></label>
+                                        <label class="etiqueta md:flex md:min-h-12 md:flex-wrap md:items-end md:gap-x-1.5" for="b-fecha"><span>Fecha de firma</span> <span class="font-normal text-gray-400">(tentativa, opcional)</span></label>
                                         <input id="b-fecha" type="date" name="fecha_firma" value="{{ old('fecha_firma') }}" class="campo h-11">
                                         <p class="ayuda">Déjala vacía: el borrador sale con «a los ___ días del mes de ___» y Jurídica solo revisa cláusulas. La fecha real se fija al imprimir los juegos finales.</p>
                                     </div>
@@ -560,6 +591,11 @@
                         <div class="space-y-3 rounded-xl border border-gray-200 p-4" x-data="{ editarCorreo: {{ $errors->has('correo_juridica') ? 'true' : 'false' }} }">
                             @if ($borradores->isNotEmpty())
                                 @php $vigente = $convenio->versionesBorrador()->last()['version']; @endphp
+                                {{-- Siguiente paso, explícito: con el borrador listo, lo que sigue es turnarlo --}}
+                                <p class="flex items-start gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-inset ring-emerald-200">
+                                    <x-dashboard.icono nombre="check" clase="mt-0.5 size-4 shrink-0" />
+                                    <span><strong>Borrador v{{ $vigente }} listo.</strong> Siguiente paso: revísalo y pulsa «Turnar v{{ $vigente }} a Jurídica» para enviarlo a la Unidad Jurídica.</span>
+                                </p>
                                 @if ($correoJuridica)
                                     <div class="flex items-start gap-3 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-inset ring-sky-200">
                                         <span class="text-lg leading-none" aria-hidden="true">✉️</span>

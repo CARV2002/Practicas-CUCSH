@@ -14,6 +14,13 @@ return [
         'extensiones' => ['23549', '23404'],
     ],
 
+    // Transparencia y protección de datos: el aviso y los derechos ARCO son los de la UdeG (Coordinación de
+    // Transparencia y Archivo General, CTAG); el sistema no publica un aviso propio.
+    'udg' => [
+        'aviso_integral' => 'https://transparencia.udg.mx/aviso-confidencialidad-integral',
+        'derechos_arco' => 'https://transparencia.udg.mx/solicitud-proteccion',
+    ],
+
     'google' => [
         'dominios_alumno' => array_filter(array_map('trim', explode(',', env('GOOGLE_DOMINIOS_ALUMNO', 'alumnos.udg.mx')))),
         'dominios_personal' => array_filter(array_map('trim', explode(',', env('GOOGLE_DOMINIOS_PERSONAL', 'academicos.udg.mx,csh.udg.mx,udg.mx')))),

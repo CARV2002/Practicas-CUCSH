@@ -55,6 +55,7 @@ class ConvenioController extends Controller
 
         $convenios = Convenio::with(['empresa.media', 'seguimientos', 'dictamenes', 'documentosFisicos'])
             ->visiblesPara($request->user()->personal)
+            ->sinIntentosSuperados()
             ->when($porVencerFiltro, fn ($q) => $q->porVencer(60)->orderBy('fecha_fin_vigencia'))
             ->when(! $porVencerFiltro && $request->filled('estado'), fn ($q) => $q->where('estado', $request->string('estado')))
             ->when($request->filled('q'), fn ($q) => $q->whereHas('empresa', fn ($e) => $e
@@ -66,6 +67,7 @@ class ConvenioController extends Controller
             ->withQueryString();
 
         $conteos = Convenio::visiblesPara($request->user()->personal)
+            ->sinIntentosSuperados()
             ->selectRaw('estado, count(*) as total')
             ->groupBy('estado')
             ->pluck('total', 'estado');
@@ -223,7 +225,7 @@ class ConvenioController extends Controller
         $anios = (int) $request->validated('vigencia_anios');
         $nuevo = $borradores->adjuntar($convenio, $request->file('borrador'), $anios);
 
-        return back()->with('status', "Borrador v{$nuevo['version']} adjuntado ({$anios} años de vigencia)."
+        return back()->with('status', "Borrador v{$nuevo['version']} adjuntado ({$anios} años de vigencia). Siguiente paso: revísalo y pulsa «Turnar v{$nuevo['version']} a Jurídica» para enviarlo a la Unidad Jurídica."
             .($nuevo['pdf'] ? '' : ' No se pudo crear el PDF: imprime desde el Word.'));
     }
 
@@ -464,7 +466,7 @@ class ConvenioController extends Controller
         $datos = $request->validated();
         $nuevo = $borradores->generar($convenio, $datos);
 
-        return back()->with('status', "Borrador v{$nuevo['version']} generado ({$datos['vigencia_anios']} años de vigencia)."
-            .($nuevo['pdf'] ? ' Ya puedes descargar el PDF para imprimir.' : ' No se pudo crear el PDF: revisa que LibreOffice esté instalado; el Word sí quedó adjunto.'));
+        return back()->with('status', "Borrador v{$nuevo['version']} generado ({$datos['vigencia_anios']} años de vigencia). Siguiente paso: revísalo y pulsa «Turnar v{$nuevo['version']} a Jurídica» para enviarlo a la Unidad Jurídica."
+            .($nuevo['pdf'] ? '' : ' No se pudo crear el PDF: revisa que LibreOffice esté instalado; el Word sí quedó adjunto.'));
     }
 }

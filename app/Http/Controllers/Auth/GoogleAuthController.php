@@ -132,13 +132,13 @@ class GoogleAuthController extends Controller
             'required' => 'El campo :attribute es obligatorio.',
             'carrera_id.exists' => 'Selecciona una carrera válida.',
             'num_control.unique' => 'Ya existe una cuenta con ese código de alumno.',
-            'aviso_privacidad.accepted' => 'Debes aceptar el aviso de privacidad para registrarte.',
+            'aviso_privacidad.accepted' => 'Para registrarte, acepta los Términos de uso y el Aviso de Privacidad Integral de la UdeG.',
             ...Formatos::mensajes(),
         ], [
             'name' => 'nombre',
             'carrera_id' => 'carrera',
             'num_control' => 'código de alumno',
-            'aviso_privacidad' => 'aviso de privacidad',
+            'aviso_privacidad' => 'Términos de uso y Aviso de Privacidad',
         ]);
 
         if (User::where('email', $datos['email'])->exists()) {

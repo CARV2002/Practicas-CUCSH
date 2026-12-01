@@ -88,3 +88,34 @@ test('el aviso a Vinculación dice si es reenvío o renovación', function () {
     expect((new NuevaSolicitudConvenio($renovacion))->toArray($this->lorena)['mensaje'])->toContain('envió la renovación de su convenio CV-2026-001');
     $this->actingAs($this->lorena)->get(route('admin.convenios.show', $renovacion))->assertOk()->assertSee('Renovación')->assertSee('CV-2026-001');
 });
+
+test('la bandeja muestra una sola fila por cadena de reenvíos y el detalle guarda los intentos anteriores', function () {
+    $anterior = ($this->convenio)(ConvenioEstado::Rechazado);
+    $anterior->dictamenes()->create(['carrera_id' => $this->carrera->id, 'dictamen' => Dictamen::Negativo, 'observaciones' => 'Sin actividades afines.']);
+    ConvenioSeguimiento::create(['convenio_id' => $anterior->id, 'etapa' => EtapaConvenio::TurnoAcademico, 'estado' => SeguimientoEstado::Rechazado,
+        'comentario' => 'Todas las carreras emitieron dictamen negativo.', 'fecha_registro' => today()->subWeek(), 'fecha_resolucion' => today()->subWeek()]);
+    $nuevo = ($this->convenio)(ConvenioEstado::Solicitado);
+
+    expect($nuevo->numeroIntento())->toBe(2)
+        ->and(Convenio::sinIntentosSuperados()->pluck('id')->all())->toBe([$nuevo->id]);
+
+    // Bandeja: solo el trámite más reciente, con su número de intento (y la pestaña de rechazados ya no lo cuenta aparte)
+    $lista = $this->actingAs($this->lorena)->get(route('admin.lista-convenios'))->assertOk()
+        ->assertSee('Intento #2 · Reenvío tras rechazo')
+        ->assertSee(route('admin.convenios.show', $nuevo), false)
+        ->assertDontSee(route('admin.convenios.show', $anterior), false);
+
+    // Detalle: «Intentos anteriores (1)» con el motivo y lo que dijo cada carrera
+    $this->actingAs($this->lorena)->get(route('admin.convenios.show', $nuevo))->assertOk()
+        ->assertSee('Intentos anteriores (1)')->assertSee('Intento #1')
+        ->assertSee('Dictamen académico de las coordinaciones')->assertSee('Sin actividades afines.');
+});
+
+test('el menú de la organización muestra Documentos antes que Mi convenio', function () {
+    $html = $this->actingAs($this->empresa->user)->get(route('empresa.dashboard'))->assertOk()->getContent();
+    // Orden de aparición de las secciones del menú lateral (primera vez que aparece cada enlace)
+    preg_match_all('#href="[^"]*(/empresa/(?:documentos|convenio|lista-programas))"#', (string) $html, $m);
+    $orden = array_values(array_unique($m[1]));
+
+    expect(array_search('/empresa/documentos', $orden, true))->toBeLessThan(array_search('/empresa/convenio', $orden, true));
+});

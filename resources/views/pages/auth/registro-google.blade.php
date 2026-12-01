@@ -43,9 +43,8 @@
                 <div>
                     <label class="flex items-start gap-2 text-sm text-gray-700">
                         <input type="checkbox" name="aviso_privacidad" value="1" class="mt-0.5 rounded border-gray-300" @checked(old('aviso_privacidad')) required>
-                        <span>Acepto el <a href="{{ route('privacidad') }}" target="_blank" rel="noopener" class="text-real-600 underline">aviso de privacidad</a>
-                            y los <a href="{{ route('terminos') }}" target="_blank" rel="noopener" class="text-real-600 underline">términos y condiciones</a>,
-                            y el tratamiento de mis datos personales.</span>
+                        <span>Acepto los <a href="{{ route('terminos') }}" target="_blank" rel="noopener" class="text-real-600 underline">Términos de uso</a> del sistema
+                            y el <a href="{{ config('practicas.udg.aviso_integral') }}" target="_blank" rel="noopener noreferrer" class="text-real-600 underline">Aviso de Privacidad Integral de la Universidad de Guadalajara</a>.</span>
                     </label>
                     @error('aviso_privacidad')<p class="text-error-500 mt-1 text-sm">{{ $message }}</p>@enderror
                 </div>

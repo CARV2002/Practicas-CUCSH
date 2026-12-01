@@ -72,7 +72,7 @@ class RegistroEmpresaRequest extends FormRequest
             'rfc' => 'RFC',
             'tipo_organismo' => 'tipo de organismo',
             'tipo_organismo_otro' => 'qué tipo de organismo es',
-            'aviso_privacidad' => 'aviso de privacidad',
+            'aviso_privacidad' => 'Términos de uso y Aviso de Privacidad',
         ];
     }
 
@@ -89,7 +89,7 @@ class RegistroEmpresaRequest extends FormRequest
             'tipo_organismo.enum' => 'Selecciona un tipo de organismo válido.',
             'tipo_organismo_otro.required_if' => 'Escribe qué tipo de organismo es (por ejemplo, organismo internacional).',
             'password.confirmed' => 'Las contraseñas no coinciden. Escribe la misma en ambos campos.',
-            'aviso_privacidad.accepted' => 'Debes aceptar el aviso de privacidad para registrarte.',
+            'aviso_privacidad.accepted' => 'Para registrarte, acepta los Términos de uso y el Aviso de Privacidad Integral de la UdeG.',
             ...Formatos::mensajes(),
         ];
     }

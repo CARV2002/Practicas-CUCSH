@@ -130,8 +130,9 @@
       <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <span>Derechos reservados © {{ now()->year }}. Universidad de Guadalajara.</span>
         <span class="flex gap-4">
-          <a href="{{ route('terminos') }}" class="hover:text-white hover:underline underline-offset-4">Términos y condiciones</a>
-          <a href="{{ route('privacidad') }}" class="hover:text-white hover:underline underline-offset-4">Políticas de privacidad</a>
+          <a href="{{ route('terminos') }}" class="hover:text-white hover:underline underline-offset-4">Términos de uso</a>
+          <a href="{{ config('practicas.udg.aviso_integral') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline underline-offset-4">Aviso de privacidad (UdeG)</a>
+          <a href="{{ config('practicas.udg.derechos_arco') }}" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline underline-offset-4">Derechos ARCO</a>
         </span>
       </div>
     </div>

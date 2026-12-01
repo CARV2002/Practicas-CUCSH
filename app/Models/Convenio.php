@@ -217,7 +217,7 @@ class Convenio extends Model implements HasMedia
      *  - renovacion: la empresa ya tuvo un convenio formalizado.
      * null si es la primera solicitud de la empresa.
      *
-     * @return array{tipo: string, anterior: Convenio, motivo: ?string, origen: ?string, carrerasNegativas: list<string>}|null
+     * @return array{tipo: string, anterior: Convenio, motivo: ?string, origen: ?string, carrerasNegativas: list<string>, intento: int}|null
      */
     public function antecedente(): ?array
     {
@@ -227,7 +227,7 @@ class Convenio extends Model implements HasMedia
         }
 
         if ($anterior->estado === ConvenioEstado::Formalizado) {
-            return ['tipo' => 'renovacion', 'anterior' => $anterior, 'motivo' => null, 'origen' => null, 'carrerasNegativas' => []];
+            return ['tipo' => 'renovacion', 'anterior' => $anterior, 'motivo' => null, 'origen' => null, 'carrerasNegativas' => [], 'intento' => 1];
         }
 
         if ($anterior->estado !== ConvenioEstado::Rechazado) {
@@ -244,6 +244,7 @@ class Convenio extends Model implements HasMedia
             'motivo' => $cierre?->comentario,
             'origen' => $porDictamen ? 'el dictamen académico de las coordinaciones' : ($cierre?->etapa ? 'Vinculación ('.$cierre->etapa->label().')' : 'Vinculación'),
             'carrerasNegativas' => $negativas->map(fn (ConvenioCarrera $d) => $d->carrera->carrera_clave)->values()->all(),
+            'intento' => $this->numeroIntento(),
         ];
     }
 
@@ -297,6 +298,64 @@ class Convenio extends Model implements HasMedia
     {
         return $query->vigentes()
             ->whereDate('fecha_fin_vigencia', '<=', now()->addDays($dias)->toDateString());
+    }
+
+    /**
+     * Bandeja sin duplicados: una solicitud rechazada que la empresa ya volvió a enviar no se lista aparte;
+     * se consulta en «Intentos anteriores» de su solicitud más reciente. Formalizados y renovaciones no cambian.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeSinIntentosSuperados(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where('convenios.estado', '!=', ConvenioEstado::Rechazado->value)
+            ->orWhereNotExists(fn ($sub) => $sub->selectRaw('1')->from('convenios as posterior')
+                ->whereColumn('posterior.empresa_id', 'convenios.empresa_id')
+                ->whereColumn('posterior.id', '>', 'convenios.id')
+                ->whereNull('posterior.deleted_at')));
+    }
+
+    /**
+     * Solicitudes rechazadas inmediatamente anteriores a esta (la cadena de reenvíos), de la más reciente a la más antigua.
+     *
+     * @return Collection<int, Convenio>
+     */
+    public function intentosAnteriores(): Collection
+    {
+        $intentos = collect();
+        $previas = self::query()->where('empresa_id', $this->empresa_id)->where('id', '<', $this->id)
+            ->with(['seguimientos', 'dictamenes.carrera'])->orderByDesc('id')->get();
+        foreach ($previas as $previa) {
+            if ($previa->estado !== ConvenioEstado::Rechazado) {
+                break;   // un convenio formalizado corta la cadena (lo que sigue sería una renovación)
+            }
+            $intentos->push($previa);
+        }
+
+        return $intentos;
+    }
+
+    /** Número de intento de esta solicitud dentro de su cadena de reenvíos (1 = primera vez). */
+    public function numeroIntento(): int
+    {
+        return $this->intentosAnteriores()->count() + 1;
+    }
+
+    /** Por qué se rechazó esta solicitud y quién la rechazó (para el historial de intentos). */
+    public function motivoRechazo(): array
+    {
+        $cierre = $this->seguimientos->where('estado', SeguimientoEstado::Rechazado)->sortByDesc('id')->first();
+        $negativas = $this->dictamenes->where('dictamen', Dictamen::Negativo);
+        $porDictamen = $negativas->isNotEmpty() && ! $this->dictamenes->contains('dictamen', Dictamen::Aprobatorio);
+
+        return [
+            'motivo' => $cierre?->comentario,
+            'origen' => $porDictamen ? 'Dictamen académico de las coordinaciones' : ($cierre?->etapa ? 'Vinculación · '.$cierre->etapa->label() : 'Vinculación'),
+            'fecha' => $cierre ? ($cierre->fecha_resolucion ?? $cierre->fecha_registro) : null,
+            'negativas' => $negativas->map(fn (ConvenioCarrera $d) => ['carrera' => $d->carrera->carrera_clave, 'observaciones' => $d->observaciones])->values()->all(),
+        ];
     }
 
     /** Alcance: global ve todo; coordinador/director solo convenios que solicitaron sus carreras. */

@@ -49,7 +49,8 @@ Route::get('/convenios-vigentes', [HomeController::class, 'conveniosVigentesPubl
 Route::get('/empresas', [HomeController::class, 'empresas'])->name('empresas');
 Route::view('/contacto', 'pages.home.contacto')->name('contacto');
 Route::view('/terminos-y-condiciones', 'pages.home.terminos')->name('terminos');
-Route::view('/aviso-de-privacidad', 'pages.home.privacidad')->name('privacidad');
+// Privacidad: el aviso vigente es el Integral de la UdeG (CTAG); la ruta anterior redirige ahí
+Route::permanentRedirect('/aviso-de-privacidad', (string) config('practicas.udg.aviso_integral'))->name('privacidad');
 
 // /login es el nombre histórico; la pantalla real es /signin (ruta nombrada "login" en auth.php)
 Route::get('/login', fn () => redirect()->route('login'));

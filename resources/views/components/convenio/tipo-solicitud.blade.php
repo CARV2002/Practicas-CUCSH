@@ -7,6 +7,6 @@
         . ($a['tipo'] === 'reenvio' ? 'bg-orange-50 text-orange-800 ring-orange-200' : 'bg-sky-50 text-sky-800 ring-sky-200')]) }}
         title="{{ $a['tipo'] === 'reenvio' ? 'La solicitud anterior fue rechazada por ' . $a['origen'] : 'Renovación del convenio ' . ($a['anterior']->folio ?? '') }}">
         <x-dashboard.icono :nombre="$a['tipo'] === 'reenvio' ? 'deshacer' : 'vigente'" clase="size-3" />
-        {{ $a['tipo'] === 'reenvio' ? 'Reenvío tras rechazo' : 'Renovación' }}
+        {{ $a['tipo'] === 'reenvio' ? 'Intento #' . $a['intento'] . ' · Reenvío tras rechazo' : 'Renovación' }}
     </span>
 @endif

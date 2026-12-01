@@ -57,7 +57,7 @@ class RegistroAlumnoRequest extends FormRequest
             'num_control' => 'código de alumno',
             'grado' => 'grado',
             'turno' => 'turno',
-            'aviso_privacidad' => 'aviso de privacidad',
+            'aviso_privacidad' => 'Términos de uso y Aviso de Privacidad',
         ];
     }
 
@@ -71,7 +71,7 @@ class RegistroAlumnoRequest extends FormRequest
             'num_control.unique' => 'Ya existe una cuenta con ese código de alumno.',
             'carrera_id.exists' => 'Selecciona una carrera válida.',
             'password.confirmed' => 'Las contraseñas no coinciden. Escribe la misma en ambos campos.',
-            'aviso_privacidad.accepted' => 'Debes aceptar el aviso de privacidad para registrarte.',
+            'aviso_privacidad.accepted' => 'Para registrarte, acepta los Términos de uso y el Aviso de Privacidad Integral de la UdeG.',
             'grado.between' => 'El grado va del 1 al 12.',
             ...Formatos::mensajes(),
         ];
