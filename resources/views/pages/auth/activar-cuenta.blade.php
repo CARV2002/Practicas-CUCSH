@@ -7,7 +7,8 @@
             subtitle="Los enlaces para configurar tu contraseña vencen a las 72 horas y solo se pueden usar una vez.">
             <div class="space-y-5">
                 <p class="text-[15px] text-gray-700">
-                    Solicita un enlace nuevo con tu correo institucional: te llegará en unos minutos y tendrás otras 72 horas para usarlo.
+                    Solicita un enlace nuevo con tu correo institucional: te llegará en unos minutos y tendrás
+                    <strong>60 minutos</strong> para usarlo. Al guardar tu contraseña, tu cuenta queda activa y tu correo verificado.
                 </p>
                 <a href="{{ route('password.request') }}"
                     class="flex h-12 w-full items-center justify-center rounded-xl bg-udg-900 px-4 text-[15px] font-semibold text-white hover:bg-udg-800">
@@ -15,7 +16,8 @@
                 </a>
                 <p class="text-sm text-gray-500">
                     Si ya configuraste tu contraseña, <a href="{{ route('login') }}" class="font-semibold text-udg-900 underline">inicia sesión</a>.
-                    Si el problema continúa, pide a la administración de Prácticas Profesionales que te reenvíe el enlace.
+                    Si el problema continúa, pide a la administración de Prácticas Profesionales que te reenvíe el enlace
+                    de activación (ese vale 72 horas).
                 </p>
             </div>
         </x-auth.split>

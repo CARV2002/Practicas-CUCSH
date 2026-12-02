@@ -10,6 +10,7 @@ use App\Models\Personal;
 use App\Models\User;
 use App\Notifications\ConfigurarContrasena;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -346,4 +347,41 @@ test('ninguna ruta de otro rol se abre por URL directa (403)', function () {
     }
 
     expect($revisadas)->toBeGreaterThan(300);
+});
+
+test('si el enlace de 72 horas vence, el personal pide uno nuevo y entra directo con el correo verificado', function () {
+    Notification::fake();
+    $admin = usuarioConRol(Rol::Administrador->value);
+    $this->actingAs($admin)->post(route('admin.usuarios.store'), ['name' => 'Coordinación Tardía', 'email' => 'tardia@csh.udg.mx', 'rol' => 'coordinador', 'carrera_id' => carreraDePrueba()->id]);
+    $nuevo = User::where('email', 'tardia@csh.udg.mx')->firstOrFail();
+    $token = null;
+    Notification::assertSentTo($nuevo, ConfigurarContrasena::class, function ($n) use (&$token) {
+        $token = $n->token;
+
+        return true;
+    });
+    auth()->logout();
+
+    // Pasan más de 72 horas: el enlace de activación ya no sirve y la pantalla explica el camino (enlace de 60 minutos)
+    $this->travel(73)->hours();
+    $this->get(route('cuenta.activar', ['token' => $token, 'email' => 'tardia@csh.udg.mx']))
+        ->assertSee('Este enlace ya no es válido')->assertSee('60 minutos')->assertSee('correo verificado');
+
+    // «Solicitar un enlace nuevo» → ¿Olvidaste tu contraseña?
+    $this->post(route('password.email'), ['email' => 'tardia@csh.udg.mx'])->assertSessionHasNoErrors();
+    $tokenReset = null;
+    Notification::assertSentTo($nuevo, ResetPassword::class, function ($n) use (&$tokenReset) {
+        $tokenReset = $n->token;
+
+        return true;
+    });
+    expect($nuevo->fresh()->hasVerifiedEmail())->toBeFalse();
+
+    $this->post(route('password.store'), ['token' => $tokenReset, 'email' => 'tardia@csh.udg.mx', 'password' => 'Clave-Segura-2026', 'password_confirmation' => 'Clave-Segura-2026'])
+        ->assertRedirect(route('login'));
+    expect($nuevo->fresh()->hasVerifiedEmail())->toBeTrue();
+
+    // Inicia sesión y entra a su panel sin pasar por «Verifica tu correo»
+    $this->post(route('login'), ['email' => 'tardia@csh.udg.mx', 'password' => 'Clave-Segura-2026']);
+    $this->get(route('coordinacion.dashboard'))->assertOk();
 });

@@ -162,8 +162,18 @@
                                 @error('name')<p class="mt-1.5 text-sm font-medium text-error-600">{{ $message }}</p>@enderror
                             </div>
                             <div>
+                                @php
+                                    // Alumno y personal solo cambian a un correo institucional (misma regla que al crear la cuenta)
+                                    $reglaCorreo = match (true) {
+                                        $user->hasRole(\App\Enums\Rol::Alumno->value) => \App\Rules\CorreoInstitucional::alumno(),
+                                        $user->hasAnyRole([\App\Enums\Rol::Administrador->value, \App\Enums\Rol::Vinculacion->value, \App\Enums\Rol::Coordinador->value]) => \App\Rules\CorreoInstitucional::personal(),
+                                        default => null,
+                                    };
+                                @endphp
                                 <label for="email" class="etiqueta">Correo electrónico</label>
-                                <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required maxlength="255" autocomplete="username" class="campo h-11">
+                                <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required maxlength="255" autocomplete="username" class="campo h-11"
+                                    @if ($reglaCorreo) pattern="{{ $reglaCorreo->patronHtml() }}" data-msg-formato="Usa tu correo institucional: {{ $reglaCorreo->lista() }}." @endif>
+                                @if ($reglaCorreo)<p class="mt-1 text-xs text-gray-500">Solo correo institucional: {{ $reglaCorreo->lista() }}.</p>@endif
                                 @error('email')<p class="mt-1.5 text-sm font-medium text-error-600">{{ $message }}</p>@enderror
                             </div>
                         </div>

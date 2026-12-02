@@ -6,6 +6,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Enums\Turno;
 use App\Models\User;
+use App\Rules\CorreoInstitucional;
 use App\Support\Formatos;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Registro del alumno: nombre, correo, contraseña, carrera, código, grado y turno.
+ * Registro del alumno: nombre, correo institucional, contraseña, carrera, código, grado y turno.
  */
 class RegistroAlumnoRequest extends FormRequest
 {
@@ -36,7 +37,8 @@ class RegistroAlumnoRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:5', 'max:255', 'regex:'.Formatos::NOMBRE_PERSONA],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            // Solo el correo institucional del alumno (@alumnos.udg.mx): no es opcional
+            'email' => ['required', 'string', 'email', 'max:255', CorreoInstitucional::alumno(), Rule::unique(User::class)],
             'password' => ['required', 'confirmed', Password::defaults()],
             'carrera_id' => ['required', 'integer', Rule::exists('carreras', 'id')],
             'num_control' => ['required', 'regex:'.Formatos::CODIGO_ALUMNO, Rule::unique('alumnos', 'num_control')],

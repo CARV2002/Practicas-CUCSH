@@ -17,7 +17,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Restablecer la contraseña desde el enlace que llega por correo.
+ * Restablecer la contraseña desde el enlace que llega por correo (vence en 60 minutos).
+ * Usar el enlace también deja verificado el correo, si aún no lo estaba.
  */
 class NewPasswordController extends Controller
 {
@@ -51,6 +52,12 @@ class NewPasswordController extends Controller
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                // El enlace llegó a su correo: quien lo usa demuestra que es suyo. Así el personal cuyo enlace de
+                // activación (72 horas) venció entra directo, sin tener que pedir además el correo de verificación.
+                if (! $user->hasVerifiedEmail()) {
+                    $user->markEmailAsVerified();
+                }
 
                 event(new PasswordReset($user));
             }

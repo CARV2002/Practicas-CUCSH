@@ -58,3 +58,23 @@ test('password can be reset with valid token', function () {
         return true;
     });
 });
+
+test('restablecer la contraseña con el enlace del correo deja el correo verificado', function () {
+    Notification::fake();
+    $user = User::factory()->unverified()->create();
+
+    $this->post('/forgot-password', ['email' => $user->email]);
+
+    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+        $this->post('/reset-password', [
+            'token' => $notification->token,
+            'email' => $user->email,
+            'password' => 'Clave-Segura-2026',
+            'password_confirmation' => 'Clave-Segura-2026',
+        ])->assertSessionHasNoErrors();
+
+        return true;
+    });
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+});

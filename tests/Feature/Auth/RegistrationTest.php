@@ -29,7 +29,7 @@ function datosAlumno(array $extra = []): array
 {
     return array_merge([
         'name' => 'Ana Alumna',
-        'email' => 'ana@example.com',
+        'email' => 'ana@alumnos.udg.mx',
         'password' => 'password-segura-123',
         'password_confirmation' => 'password-segura-123',
         'carrera_id' => test()->carrera->id,
@@ -68,7 +68,7 @@ test('students register with the student role and profile', function () {
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
 
-    $user = User::where('email', 'ana@example.com')->firstOrFail();
+    $user = User::where('email', 'ana@alumnos.udg.mx')->firstOrFail();
 
     expect($user->hasRole(Rol::Alumno->value))->toBeTrue()
         ->and($user->alumno->num_control)->toBe('215123456')
@@ -119,7 +119,7 @@ test('students must choose an existing career and a unique student code', functi
     $this->post('/registro/alumno', datosAlumno());
     auth()->logout();
 
-    $this->post('/registro/alumno', datosAlumno(['email' => 'otra@example.com']))
+    $this->post('/registro/alumno', datosAlumno(['email' => 'otra@alumnos.udg.mx']))
         ->assertSessionHasErrors('num_control');
 });
 
@@ -198,4 +198,50 @@ test('el registro limita los intentos seguidos desde el mismo correo e IP', func
 
     $this->post('/registro/alumno', datosAlumno())->assertStatus(429);
     $this->assertGuest();
+});
+
+test('el alumno solo se registra con su correo institucional @alumnos.udg.mx', function () {
+    foreach (['ana@gmail.com', 'ana@hotmail.com', 'ana@udg.mx', 'ana@academicos.udg.mx', 'ana@alumnos.udg.mx.com', 'ana@falso-alumnos.udg.mx'] as $correo) {
+        $this->post('/registro/alumno', datosAlumno(['email' => $correo]))
+            ->assertSessionHasErrors(['email' => 'Usa tu correo institucional: @alumnos.udg.mx.']);
+    }
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
+
+    // Mayúsculas no importan: se guarda en minúsculas
+    $this->post('/registro/alumno', datosAlumno(['email' => 'Ana.Lopez@Alumnos.UDG.mx']))->assertSessionHasNoErrors();
+    expect(User::where('email', 'ana.lopez@alumnos.udg.mx')->exists())->toBeTrue();
+});
+
+test('el formulario de registro de alumno pide el correo institucional', function () {
+    $this->get('/registro/alumno')
+        ->assertOk()
+        ->assertSee('Correo institucional')
+        ->assertSee('@alumnos.udg.mx');
+});
+
+test('la empresa se sigue registrando con cualquier dominio de correo', function () {
+    $this->post('/registro/empresa', datosEmpresa(['email' => 'contacto@gmail.com']))->assertSessionHasNoErrors();
+});
+
+test('el alumno no puede cambiar en su perfil a un correo no institucional', function () {
+    $this->post('/registro/alumno', datosAlumno());
+    $user = User::where('email', 'ana@alumnos.udg.mx')->firstOrFail();
+
+    $this->actingAs($user)->patch('/profile', ['name' => 'Ana Alumna', 'email' => 'ana@gmail.com'])
+        ->assertSessionHasErrors(['email' => 'Usa tu correo institucional: @alumnos.udg.mx.']);
+    expect($user->fresh()->email)->toBe('ana@alumnos.udg.mx');
+
+    $this->actingAs($user)->patch('/profile', ['name' => 'Ana Alumna', 'email' => 'ana.nueva@alumnos.udg.mx'])
+        ->assertSessionHasNoErrors();
+    expect($user->fresh()->email)->toBe('ana.nueva@alumnos.udg.mx');
+});
+
+test('el personal no puede cambiar en su perfil a un correo no institucional', function () {
+    $user = User::factory()->create(['email' => 'coord@csh.udg.mx']);
+    $user->assignRole(Rol::Vinculacion->value);
+
+    $this->actingAs($user)->patch('/profile', ['name' => 'Lorena Lozada', 'email' => 'lorena@gmail.com'])
+        ->assertSessionHasErrors('email');
+    expect($user->fresh()->email)->toBe('coord@csh.udg.mx');
 });

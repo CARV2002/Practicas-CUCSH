@@ -33,7 +33,12 @@
 
                 <x-alumno.grado-turno />
 
-                <x-auth.input name="email" type="email" label="Correo electrónico" autocomplete="username" />
+                @php($correoAlumno = \App\Rules\CorreoInstitucional::alumno())
+                <x-auth.input name="email" type="email" label="Correo institucional" autocomplete="username"
+                    :placeholder="'nombre.apellido@'.(config('practicas.google.dominios_alumno')[0] ?? 'alumnos.udg.mx')"
+                    :pattern="$correoAlumno->patronHtml()"
+                    data-msg-formato="Usa tu correo institucional: {{ $correoAlumno->lista() }}."
+                    ayuda="Obligatorio: solo se acepta tu correo institucional {{ $correoAlumno->lista() }}. Ahí te llegará el enlace para confirmar tu cuenta." />
                 <x-auth.input name="password" type="password" label="Contraseña" autocomplete="new-password" />
                 <x-auth.input name="password_confirmation" type="password" label="Confirmar contraseña"
                     autocomplete="new-password" />
