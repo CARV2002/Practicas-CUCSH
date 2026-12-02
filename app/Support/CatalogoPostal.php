@@ -19,7 +19,10 @@ class CatalogoPostal
     /** Dónde busca el archivo el seeder (y el comando, si no se le indica otro). */
     public const RUTA = 'app/sepomex';
 
-    /** Nombres de SEPOMEX → nombres de la lista de estados del sistema (SolicitudEmpresa::ENTIDADES). */
+    /** Nombres de SEPOMEX → nombres de la lista de estados del sistema (SolicitudEmpresa::ENTIDADES). 
+     * traduce esos cinco nombres al momento de importar (CatalogoPostal::estado()), así que la tabla ya guarda el nombre corto 
+     * ya que que SEPOMEX usa nombres largos y la lista de estados del sistema usa nombres cortos.
+    */
     private const ESTADOS = [
         'Coahuila de Zaragoza' => 'Coahuila',
         'Michoacán de Ocampo' => 'Michoacán',
