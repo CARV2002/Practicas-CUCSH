@@ -8,6 +8,7 @@ use App\Models\Division;
 use App\Models\Empresa;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 
 beforeEach(function () {
     $this->seed(RolesSeeder::class);
@@ -155,6 +156,8 @@ test('el comando rechaza contraseñas cortas', function () {
 });
 
 test('el código de alumno son exactamente 9 números y el nombre lleva nombre y apellido', function () {
+    $this->withoutMiddleware(ThrottleRequests::class);   // muchos envíos seguidos: aquí se prueba la validación
+
     foreach (['21512345', '2151234567', '21512345A', 'ABCDEFGHI'] as $malo) {
         $this->post('/registro/alumno', datosAlumno(['num_control' => $malo]))
             ->assertSessionHasErrors(['num_control' => 'El código de alumno son 9 números (ej. 000000000).']);
@@ -170,6 +173,8 @@ test('el código de alumno son exactamente 9 números y el nombre lleva nombre y
 });
 
 test('el registro de empresa valida el RFC del SAT y el teléfono', function () {
+    $this->withoutMiddleware(ThrottleRequests::class);
+
     $this->post('/registro/empresa', datosEmpresa(['contacto_telefono' => '33 1234']))
         ->assertSessionHasErrors(['contacto_telefono' => 'Escribe un teléfono real de 10 números (ej. 3312345678).']);
     // Genérico del SAT, fecha imposible y largo incorrecto
@@ -183,4 +188,14 @@ test('el registro de empresa valida el RFC del SAT y el teléfono', function () 
     $this->post('/registro/empresa', datosEmpresa(['rfc' => 'pegs-850812-xyz', 'contacto_telefono' => '33 1234 5678']))->assertSessionHasNoErrors();
     $empresa = Empresa::first();
     expect($empresa->rfc)->toBe('PEGS850812XYZ')->and($empresa->contacto_telefono)->toBe('3312345678');
+});
+
+test('el registro limita los intentos seguidos desde el mismo correo e IP', function () {
+    foreach (range(1, 10) as $i) {
+        $this->post('/registro/alumno', datosAlumno(['password_confirmation' => 'no-coincide']))
+            ->assertStatus(302);
+    }
+
+    $this->post('/registro/alumno', datosAlumno())->assertStatus(429);
+    $this->assertGuest();
 });

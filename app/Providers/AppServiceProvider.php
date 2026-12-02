@@ -20,11 +20,14 @@ use App\Policies\ProgramaPolicy;
 use App\Policies\ReportePolicy;
 use App\Services\Auditoria;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -48,6 +51,13 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->fechasLegibles();
+
+        // Registro público: frena la creación masiva de cuentas (y el envío masivo de correos de verificación).
+        // Por IP el tope es holgado porque toda una red escolar puede salir a internet con la misma IP pública.
+        RateLimiter::for('registro', fn (Request $request) => [
+            Limit::perMinute(30)->by('registro-ip|'.$request->ip()),
+            Limit::perMinute(10)->by('registro-correo|'.mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
+        ]);
 
         Gate::policy(Convenio::class, ConvenioPolicy::class);
         Gate::policy(Programa::class, ProgramaPolicy::class);

@@ -23,12 +23,13 @@ Route::middleware('guest')->group(function () {
     Route::get('registro/alumno', [RegistroAlumnoController::class, 'create'])
         ->name('registro.alumno');
 
-    Route::post('registro/alumno', [RegistroAlumnoController::class, 'store']);
+    // throttle:registro (AppServiceProvider): tope por IP y por correo contra la creación masiva de cuentas
+    Route::post('registro/alumno', [RegistroAlumnoController::class, 'store'])->middleware('throttle:registro');
 
     Route::get('registro/empresa', [RegistroEmpresaController::class, 'create'])
         ->name('registro.empresa');
 
-    Route::post('registro/empresa', [RegistroEmpresaController::class, 'store']);
+    Route::post('registro/empresa', [RegistroEmpresaController::class, 'store'])->middleware('throttle:registro');
 
     Route::get('signin', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
@@ -54,7 +55,7 @@ Route::middleware('guest')->group(function () {
     Route::get('auth/google', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
     Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
     Route::get('registro/google', [GoogleAuthController::class, 'completar'])->name('registro.google');
-    Route::post('registro/google', [GoogleAuthController::class, 'guardar']);
+    Route::post('registro/google', [GoogleAuthController::class, 'guardar'])->middleware('throttle:registro');
 });
 
 Route::middleware('auth')->group(function () {
